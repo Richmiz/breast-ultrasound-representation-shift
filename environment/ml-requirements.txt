@@ -1,0 +1,31 @@
+# Main Python 3.11 environment. Torch is installed separately from the official
+# CUDA 12.8 wheel index; see setup.ps1.
+numpy==1.26.4
+pandas==2.2.3
+pyarrow==17.0.0
+scipy==1.13.1
+scikit-learn==1.5.2
+scikit-image==0.24.0
+statsmodels==0.14.4
+pingouin==0.5.5
+xgboost==2.1.1
+Pillow==10.4.0
+ImageHash==4.3.1
+opencv-python-headless==4.10.0.84
+matplotlib==3.9.2
+seaborn==0.13.2
+transformers==4.35.2
+open_clip_torch==2.23.0
+timm==0.9.16
+huggingface-hub==0.24.7
+safetensors==0.4.5
+ftfy==6.3.1
+PyYAML==6.0.2
+joblib==1.4.2
+tqdm==4.66.5
+psutil==6.0.0
+jupyterlab==4.2.5
+ipykernel==6.29.5
+pytest==8.3.3
+ruff==0.6.9
+
