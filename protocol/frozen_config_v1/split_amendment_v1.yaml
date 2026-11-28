@@ -1,0 +1,72 @@
+amendment:
+  id: paper1_phase1_split_amendment_v1
+  version: 1.0.0
+  approved_date: 2026-07-18
+  applies_to_protocol_version: 0.2.0
+  resulting_protocol_version: 0.2.1
+  scope: outer_repeat_seed_replacement_only
+  trigger:
+    repeat_id: r2_seed1701
+    seed: 1701
+    fold: 1
+    failed_gate: malignant_prevalence_absolute_deviation_max
+    observed_malignant_prevalence: 0.26291079812206575
+    cohort_malignant_prevalence: 0.32142857142857145
+    observed_absolute_deviation: 0.058517773306505705
+    configured_maximum: 0.03
+  preserved_decisions:
+    algorithm: sklearn.model_selection.StratifiedGroupKFold
+    n_splits: 5
+    shuffle: true
+    joint_stratum_expression: "Pathology + '|' + Device"
+    group_definition: confirmed_duplicate_component_else_case_id
+    retained_seed: 1702
+    balance_thresholds_unchanged: true
+    official_repeat_unchanged: true
+    inner_split_policy_unchanged: true
+  replacement_rule:
+    description: >-
+      Starting at seed 1703, evaluate integer seeds in ascending order and select
+      the first seed whose five held-out folds pass every registered balance gate.
+    start_seed: 1703
+    increment: 1
+    stopping_rule: first_seed_passing_all_registered_balance_gates
+    permitted_selection_inputs:
+      - Case
+      - Pathology
+      - Device
+      - split_group_id
+    prohibited_selection_inputs:
+      - image_pixels
+      - masks_beyond_duplicate_grouping
+      - radiomics
+      - frozen_embeddings
+      - classifier_outputs
+      - model_performance
+      - external_datasets
+    selected_seed: 1703
+    first_seed_evaluated: 1703
+    first_seed_passed: true
+  selected_seed_evidence:
+    fold_size_deviation_fraction_max_observed: 0.0037593984962406546
+    malignant_prevalence_absolute_deviation_max_observed: 0.025653923541247514
+    ge_logiq5_prevalence_absolute_deviation_max_observed: 0.0051272547566098
+    ge_logiq7_prevalence_absolute_deviation_max_observed: 0.003247555508489486
+    rare_device_minimum_cases_per_fold_observed: 2
+  amended_outer_repeat_seeds:
+    - 1703
+    - 1702
+  preservation:
+    blocked_registry_path: splits/paper1_outer_inner_v1.parquet
+    blocked_registry_sha256: a755538de055216c3eb43ef720807fba84465bfb0d766408348255c1d900f9b9
+    blocked_report_path: artifacts/qa/data_quality_report_v1.md
+    v1_artifact_index_sha256: af1b4bd37f068c7be26a350a7c2848db8cf159e0d0f38c46ac8f6a849ac46bb7
+    v1_source_snapshot_path: artifacts/provenance/phase1_v1_snapshot
+  required_new_outputs:
+    - splits/paper1_outer_inner_v2.parquet
+    - splits/split_summary_v2.csv
+    - data/manifests/dataset_audit_v2.json
+    - data/manifests/data_dictionary_v2.md
+    - artifacts/qa/anomaly_registry_v2.csv
+    - artifacts/qa/data_quality_report_v2.md
+    - artifacts/provenance/phase1_artifact_hashes_v2.csv

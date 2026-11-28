@@ -1,0 +1,152 @@
+study:
+  id: busbra_feature_reliability_paper1
+  title: >-
+    Do Stable Features Travel? A Case-Grouped Perturbation and Device-Held-Out
+    Audit of Radiomics and Frozen Transformers in Breast Ultrasound
+  protocol_version: 0.2.1
+  target: malignant
+  positive_label: malignant
+  inferential_unit: case
+  dataset_root: BUSBRA
+  primary_dataset: BUS-BRA
+  external_datasets_sealed:
+    - BrEaST
+    - BUS-UCLM
+
+data_policy:
+  expected_images: 1875
+  expected_masks: 1875
+  expected_cases: 1064
+  use_all_views: true
+  primary_training_weight: inverse_number_of_views_per_case
+  primary_view_aggregation: mean_image_logit_then_case_level_calibration
+  sensitivity_view_aggregation:
+    - mean_feature_then_probe
+    - deterministic_largest_mask_fraction_view
+  predictor_allowlist:
+    - image_pixels
+    - expert_mask_as_roi_geometry_only
+    - mask_derived_bbox_as_roi_geometry_only
+    - fold_contained_radiomic_features
+    - frozen_encoder_features
+  predictor_denylist:
+    - Case
+    - ID
+    - filename
+    - filename_suffix
+    - BIRADS
+    - Histology
+    - Device
+    - Side
+    - kFold
+    - valid_1
+    - valid_2
+    - valid_3
+    - valid_4
+    - valid_5
+    - valid_6
+    - valid_7
+    - valid_8
+    - valid_9
+    - valid_10
+    - view_count
+    - image_width
+    - image_height
+    - lesion_area
+    - lesion_area_fraction
+    - border_touching
+    - artifact_qc_decision
+  roi_inputs_allowed:
+    - expert_mask
+    - mask_derived_bbox
+  physical_pixel_spacing_available: false
+  physical_unit_claims_allowed: false
+
+split_policy:
+  outer_primary: official_5_fold_kFold_if_duplicate_safe
+  official_outer_duplicate_conflict_precedence: leakage_safety_over_official_reproduction
+  official_outer_if_duplicate_conflict: audit_only_replace_primary_with_seed_1700
+  outer_repeat_sensitivity_seeds: [1703, 1702]
+  regenerated_outer_seeds_if_official_unsafe: [1700, 1701, 1702]
+  split_amendment_registry: configs/split_amendment_v1.yaml
+  replaced_outer_seed: 1701
+  replacement_outer_seed: 1703
+  replacement_rule: ascending_from_1703_first_seed_passing_all_balance_gates
+  regenerated_outer_algorithm: sklearn.model_selection.StratifiedGroupKFold
+  regenerated_outer_n_splits: 5
+  regenerated_outer_shuffle: true
+  joint_stratum_expression: "Pathology + '|' + Device"
+  inner_folds: 3
+  inner_seed: 1711
+  inner_algorithm: sklearn.model_selection.StratifiedGroupKFold
+  case_column: Case
+  group_column: split_group_id
+  split_group_definition: confirmed_duplicate_component_else_case_id
+  stratify_columns:
+    - Pathology
+    - Device
+  duplicate_group_policy: adjudicate_then_cogroup_confirmed_cross_case_duplicates
+  duplicate_detection:
+    raw_file_hash: sha256
+    decoded_pixel_hash: "sha256(height|width|uint8_grayscale_bytes)"
+    perceptual_hash: "imagehash.phash(hash_size=8, highfreq_factor=4)"
+    candidate_hamming_distance_max: 4
+    confirmation: label_blinded_visual_and_structural_comparison
+    uncertain_candidate_policy: conservatively_cogroup
+  regenerated_fold_balance_gate:
+    fold_size_deviation_fraction_max: 0.02
+    malignant_prevalence_absolute_deviation_max: 0.03
+    ge_device_prevalence_absolute_deviation_max: 0.05
+    rare_device_minimum_cases_per_fold: 1
+    on_failure: stop_before_freeze_and_amend_protocol_without_model_outputs
+  forbidden_columns:
+    - valid_1
+    - valid_2
+    - valid_3
+    - valid_4
+    - valid_5
+    - valid_6
+    - valid_7
+    - valid_8
+    - valid_9
+    - valid_10
+
+analysis:
+  bootstrap_replicates: 2000
+  bootstrap_unit: case
+  confidence_level: 0.95
+  multiple_testing:
+    confirmatory_h1_h3: holm
+    exploratory_families: benjamini_hochberg_within_family
+  calibration_primary: platt_on_inner_oof_predictions
+  selective_uncertainty_primary: binary_predictive_entropy
+  operating_point: source_fixed_95_percent_sensitivity
+  confirmatory_estimands:
+    h1:
+      condition: signed_distance_boundary_jitter_0.10_req
+      stochastic_replicates: 3
+      replicate_reduction: mean_within_image_before_case_aggregation
+      outcome: mean_absolute_case_probability_drift
+      contrast: radiomics_bin8_original_minus_dinov2_block12_lesion_local
+      alternative: greater_than_zero
+    h2:
+      condition: zero_outside_lesion_plus_0.25_req_ring
+      outcome: mean_absolute_case_probability_drift
+      contrast: dinov2_block12_global_patch_minus_lesion_local
+      alternative: greater_than_zero
+    h3:
+      condition: clean_outer_test
+      outcome: roc_auc
+      contrast: dinov2_block12_lesion_local_minus_global_patch
+      practical_margin: -0.02
+      alternative: greater_than_margin
+  confirmatory_joint_rule: three_one_sided_p_values_holm_adjusted
+  supporting_outcomes_do_not_change_confirmatory_success: true
+  decision_curve:
+    threshold_probability_start: 0.05
+    threshold_probability_stop: 0.50
+    threshold_probability_step: 0.01
+    interpretation: within_cohort_utility_sensitivity_not_population_net_benefit
+
+
+

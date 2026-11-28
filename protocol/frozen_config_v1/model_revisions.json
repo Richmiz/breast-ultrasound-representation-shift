@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "repositories": {
+    "facebook/dinov2-small": {
+      "revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+    },
+    "microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224": {
+      "revision": "9f341de24bfb00180f1b847274256e9b65a3a32e"
+    },
+    "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract": {
+      "revision": "d673b8835373c6fa116d6d8006b33d48734e305d"
+    }
+  },
+  "resolved_at_utc": "2026-07-18T07:22:09.533663+00:00",
+  "policy": "Resolve once by immutable Hub commit; subsequent runs are offline."
+}
