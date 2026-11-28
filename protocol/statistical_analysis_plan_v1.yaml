@@ -1,0 +1,633 @@
+freeze:
+  schema_version: 1
+  sap_version: 1.0.0
+  study_id: busbra_feature_reliability_paper1
+  protocol_version: 0.2.1
+  phase: Phase 2
+  frozen_at_utc: "2026-07-18T09:42:17Z"
+  frozen_before_diagnostic_results: true
+  diagnostic_features_extracted: false
+  diagnostic_models_trained: false
+  external_datasets_opened: false
+  source_protocol: paper-1.md
+  frozen_protocol_output: protocol/paper1_protocol_v1.md
+  sap_output: protocol/statistical_analysis_plan_v1.yaml
+  estimand_output: protocol/estimand_registry_v1.csv
+  result_schema_registry: protocol/result_schema_registry_v1.csv
+  hash_registry: protocol/phase2_artifact_hashes_v1.csv
+
+data_binding:
+  dataset: BUS-BRA
+  raw_inventory_sha256: 895930c61d0b1f9c06d5b5dc7187255ffa6d102a9fe210eac6deb1028a8affe9
+  image_manifest: data/manifests/busbra_manifest_v1.parquet
+  image_manifest_sha256: 9d3c3bc0f10a0e289747ce6c556962daf0ba6ca48d0beca4fd67a43c4aae1017
+  case_manifest: data/manifests/busbra_cases_v1.parquet
+  accepted_split_registry: splits/paper1_outer_inner_v2.parquet
+  accepted_split_registry_sha256: 1097f9ec41ee676bb5d563d5c0ebc3205539f1740d24a8c6378f47820b44cd82
+  prohibited_split_registry: splits/paper1_outer_inner_v1.parquet
+  prohibited_split_registry_reason: blocked_balance_gate_historical_evidence_only
+  phase1_artifact_index: artifacts/provenance/phase1_artifact_hashes_v2.csv
+  phase1_artifact_index_sha256: 86bdc0f0eb208fe7cf3647c5b0b68d6197b9912c19a3585997a7eb385778df88
+  inferential_unit: case
+  target: pathology
+  positive_label: malignant
+  expected_images: 1875
+  expected_cases: 1064
+  primary_repeat_ids:
+    - r1_official
+    - r2_seed1703
+    - r3_seed1702
+  outer_partitions: 15
+  inner_folds_per_outer_partition: 3
+  inner_seed: 1711
+  forbidden_columns:
+    - valid_1
+    - valid_2
+    - valid_3
+    - valid_4
+    - valid_5
+    - valid_6
+    - valid_7
+    - valid_8
+    - valid_9
+    - valid_10
+  external_dataset_guards:
+    - BrEaST
+    - Breast-Lesions-USG
+    - BUS-UCLM
+    - BUSI
+
+phase_boundaries:
+  phase2_allowed:
+    - read Phase 0 environment evidence
+    - read frozen Phase 1 manifests and v2 split registry
+    - define and hash protocol, estimands, schemas, and stop/go rules
+    - compute label-blinded manifest-only subgroup cutpoints
+  phase2_forbidden:
+    - extract radiomics
+    - extract diagnostic embeddings
+    - train diagnostic or device probes
+    - compute diagnostic predictions or performance metrics
+    - inspect external datasets
+    - use outer-test outcomes to settle any choice
+  phase3_boundary: deterministic_perturbation_engine_and_label_blinded_qc_only
+  phase4_boundary: feature_extraction_and_fold_contained_probe_pilot
+
+analysis_population:
+  primary: all_retained_busbra_cases_with_valid_representation_and_condition
+  case_exclusion_policy: representation_condition_specific_only
+  global_posthoc_case_exclusion: prohibited
+  all_views_used: true
+  image_training_weight: inverse_number_of_views_for_case
+  primary_case_aggregation: mean_image_logit_then_case_level_calibration
+  stochastic_replicate_reduction: mean_probability_drift_within_image_before_view_aggregation
+  sensitivity_case_aggregation:
+    - mean_feature_then_single_case_probe
+    - largest_mask_fraction_view_with_lexicographic_image_id_tie_break
+  predictor_allowlist:
+    - image_pixels
+    - expert_mask_as_roi_geometry_only
+    - mask_derived_bbox_as_roi_geometry_only
+    - fold_contained_radiomic_features
+    - frozen_encoder_features
+  predictor_metadata_denylist_source: configs/study.yaml
+
+representations:
+  confirmatory:
+    radiomics_primary:
+      representation_id: radiomics_original_intratumoral_bin8
+      extractor: pyradiomics_3.1.0
+      image_type: Original
+      region: intratumoral
+      bin_width: 8
+      spatial_unit: pixel
+      absolute_size_shape_features: excluded
+    dinov2_local:
+      representation_id: dinov2_small_block12_lesion_patch_mean_full_frame
+      model_id: facebook/dinov2-small
+      revision: ed25f3a31f01632728cabb09d1542f84ab7b0056
+      block: 12
+      pooling: fractional_mask_overlap_weighted_lesion_patch_mean
+      geometry: project_full_frame_bicubic_letterbox_224
+    dinov2_global:
+      representation_id: dinov2_small_block12_global_patch_mean_full_frame
+      model_id: facebook/dinov2-small
+      revision: ed25f3a31f01632728cabb09d1542f84ab7b0056
+      block: 12
+      pooling: global_patch_mean
+      geometry: project_full_frame_bicubic_letterbox_224
+  supporting:
+    dinov2_blocks: [6, 9, 12]
+    dinov2_summaries:
+      - cls
+      - global_patch_mean
+      - lesion_patch_mean
+      - lesion_plus_relative_ring_mean
+    biomedclip:
+      representation_id: biomedclip_projected_global_embedding
+      revision: 9f341de24bfb00180f1b847274256e9b65a3a32e
+      local_tokens: excluded
+    efficientnet_b0:
+      representation_id: efficientnet_b0_global_average_pool
+      weights: IMAGENET1K_V1
+      execution_gate: phase4_weight_hash_transform_fingerprint_and_batch16_smoke
+      omission_rule: omit_for_all_analyses_if_phase4_gate_fails_before_diagnostic_results
+    simple_hybrids:
+      - radiomics_plus_dinov2_local_concatenation
+      - unweighted_probability_average_radiomics_and_dinov2_local
+  forbidden:
+    - encoder_fine_tuning
+    - outer_test_layer_selection
+    - outer_test_pooling_selection
+    - local_biomedclip_private_hooks
+    - reliability_weighted_fusion
+    - learned_feature_gating
+
+feature_processing:
+  fit_scope: inner_training_cases_only
+  image_to_case_weighting: inverse_view_count
+  radiomics:
+    maximum_training_missing_fraction_per_feature: 0.20
+    imputation: training_feature_median
+    constant_filter: fewer_than_2_unique_finite_training_values
+    near_zero_variance_filter:
+      most_frequent_value_fraction_greater_than_or_equal: 0.99
+    correlation_pruning:
+      statistic: spearman
+      absolute_threshold_strictly_greater_than: 0.90
+      deterministic_keep_order:
+        family_order:
+          - firstorder
+          - glcm
+          - glrlm
+          - glszm
+          - gldm
+          - ngtdm
+          - shape2D
+        within_family: feature_name_ascending
+    scaling:
+      class: sklearn.preprocessing.RobustScaler
+      with_centering: true
+      with_scaling: true
+      quantile_range: [25.0, 75.0]
+    stability_filtered_baseline:
+      training_only: true
+      require_icc_a1_greater_than_or_equal: 0.75
+      require_ccc_greater_than_or_equal: 0.75
+      minimum_retained_features: 5
+      if_fewer: mark_baseline_not_estimable_do_not_relax_threshold
+  frozen_embeddings:
+    expected_missing_values: false
+    imputation_if_isolated_failure: training_feature_median
+    scaling:
+      class: sklearn.preprocessing.StandardScaler
+      with_mean: true
+      with_std: true
+  pca_sensitivity:
+    primary_analysis: false
+    enabled_as_supporting: true
+    fit_scope: inner_training_cases_only
+    n_components_rule: minimum_components_reaching_0.95_training_variance
+
+diagnostic_probes:
+  primary:
+    probe_id: l2_logistic
+    implementation: sklearn.linear_model.LogisticRegression
+    sklearn_version: 1.5.2
+    penalty: l2
+    solver: liblinear
+    c_grid: [0.01, 0.1, 1.0, 10.0, 100.0]
+    fit_intercept: true
+    class_weight: null
+    max_iter: 5000
+    tolerance: 0.000001
+    random_state: 1729
+    inner_selection_metric: mean_unscaled_case_brier_score
+    inner_selection_direction: minimize
+    exact_tie_break: smaller_C_then_lexicographic_parameter_json
+  secondary:
+    linear_svm:
+      implementation: sklearn.svm.LinearSVC
+      c_grid: [0.01, 0.1, 1.0, 10.0]
+      class_weight: null
+      max_iter: 10000
+      selection_metric: mean_case_brier_after_inner_only_platt
+    rbf_svm:
+      implementation: sklearn.svm.SVC
+      c_grid: [0.1, 1.0, 10.0]
+      gamma_grid: [scale, 0.01]
+      probability: false
+      selection_metric: mean_case_brier_after_inner_only_platt
+    random_forest:
+      implementation: sklearn.ensemble.RandomForestClassifier
+      n_estimators: 500
+      max_depth_grid: [null, 10]
+      min_samples_leaf_grid: [1, 5]
+      max_features: sqrt
+      class_weight: null
+      n_jobs: 2
+      sensitivity_only: true
+    xgboost:
+      implementation: xgboost.XGBClassifier
+      environment_gate: phase4_dependency_and_determinism_smoke
+      n_estimators: 200
+      max_depth_grid: [2, 4]
+      learning_rate: 0.05
+      subsample: 1.0
+      colsample_bytree: 1.0
+      min_child_weight: 1
+      reg_lambda: 1.0
+      n_jobs: 2
+      sensitivity_only: true
+      omission_rule: omit_entire_sensitivity_if_gate_fails_before_diagnostic_results
+  forbidden_selection_signal: outer_test_performance
+
+calibration_threshold_uncertainty:
+  primary_calibration:
+    method: platt
+    input: inner_out_of_fold_case_aggregated_logits
+    implementation: sklearn.linear_model.LogisticRegression
+    penalty: null
+    solver: lbfgs
+    fit_intercept: true
+    max_iter: 5000
+    tolerance: 0.00000001
+    fit_scope: outer_training_cases_only
+  isotonic_sensitivity:
+    enabled: true
+    minimum_outer_training_cases: 500
+    minimum_cases_per_class: 50
+    otherwise: omit_without_replacement
+  source_threshold:
+    target_sensitivity: 0.95
+    source: calibrated_inner_out_of_fold_outer_training_probabilities
+    rule: largest_unique_probability_with_sensitivity_at_least_target
+    tie_break: largest_threshold
+    freeze_scope: outer_partition_representation_probe
+    reuse_unchanged_for_all_perturbations_and_device_tests: true
+  uncertainty:
+    primary: normalized_binary_predictive_entropy
+    formula: "-(p*log2(p)+(1-p)*log2(1-p))"
+    probability_clip: 0.000000000001
+    range: [0.0, 1.0]
+    lower_is_more_certain: true
+    secondary: repeat_level_probability_standard_deviation
+
+perturbation_contract:
+  source: configs/perturbations.yaml
+  design: one_factor_at_a_time
+  base_seed: 1729
+  seed_material: "{base_seed}|{image_id}|{operation}|{level}|{replicate}"
+  seed_algorithm: first_8_hex_sha256_as_unsigned_uint32
+  clean_reference_preserved: true
+  same_recipe_across_representations_when_applicable: true
+  negative_controls_never_pooled_with_plausible_perturbations: true
+  primary_h1_condition:
+    condition_id: signed_distance_boundary_jitter_0.10_req
+    operation: signed_distance_boundary_jitter
+    amplitude_equivalent_radius_fraction: 0.10
+    replicates: [1, 2, 3]
+  primary_h2_condition:
+    condition_id: zero_outside_lesion_plus_0.25_req_ring
+    operation: zero_outside_relative_ring
+    ring_equivalent_radius_fraction: 0.25
+    replicates: [1]
+  invalid_mask_handling:
+    empty_erosion: invalid_for_that_case_condition_do_not_weaken
+    dilation_at_boundary: clip_and_flag_border_contact
+    overlay_no_valid_corner: invalid_for_that_case_condition
+    other_technical_failure: retain_case_elsewhere_and_record_reason
+  phase3_qc_sample:
+    target_images: 200
+    selection_seed_material: "1729|phase3_qc_sample"
+    labels_visible: false
+    model_outputs_visible: false
+    strata:
+      - device
+      - frozen_case_lesion_area_quartile
+    rare_device_rule: include_all_then_fill_remaining_strata_proportionally
+    within_stratum_order: canonical_seed_then_image_id
+  phase3_qc_measures:
+    - mask_dice
+    - relative_mask_area_change
+    - ssim
+    - intensity_histogram_wasserstein_distance
+    - roi_anatomical_plausibility_flag
+    - overlay_outside_roi_flag
+    - severity_monotonicity
+    - crop_token_alignment
+  severity_decision:
+    all_prespecified_levels_retained_unless_technical_or_anatomical_qc_fails: true
+    classification_performance_may_not_change_severity: true
+    h1_or_h2_qc_failure: stop_and_amend_label_blinded_before_feature_extraction
+    silent_substitution: prohibited
+
+outcomes:
+  prediction_primary:
+    h1_h2: mean_absolute_case_probability_drift
+    h3: clean_case_roc_auc_difference
+  prediction_supporting:
+    - brier_score_change
+    - prediction_flip_rate_at_source_threshold
+    - clean_and_perturbed_roc_auc
+    - clean_and_perturbed_pr_auc
+    - calibration_slope
+    - calibration_intercept
+  feature_stability:
+    ccc:
+      formula: lin_concordance_correlation
+    spearman:
+      tie_method: average
+    icc:
+      estimator: ICC_A_1
+      interpretation: two_way_random_absolute_agreement_single_measure
+      conditions_as_raters: true
+      confidence_interval: case_bootstrap_percentile_95
+    standardized_absolute_drift:
+      denominator: inner_training_feature_iqr
+      zero_iqr: feature_removed_by_variance_gate
+      summaries: [median, worst_decile]
+    stable_feature_thresholds: [0.75, 0.90]
+    transformer:
+      - per_case_cosine_distance
+      - per_case_normalized_l2_distance
+      - centered_linear_cka_biased
+      - feature_wise_ccc
+      - feature_wise_icc_a1
+      - cosine_knn_overlap_k10
+    cka_definition: squared_frobenius_cross_covariance_over_product_frobenius_self_covariances
+    knn_tie_break: case_id_ascending
+
+selective_prediction:
+  primary_metric: augrc
+  augrc_loss: case_brier_loss
+  secondary_metric: aurc
+  aurc_loss: zero_one_error_at_source_fixed_threshold
+  ordering: predictive_entropy_ascending
+  tie_handling: include_equal_uncertainty_as_one_block
+  curve_origin: [0.0, 0.0]
+  integration: trapezoidal_over_achieved_coverage
+  endpoint: full_coverage_included
+  retained_coverage_targets: [0.80, 0.90, 0.95]
+  target_tie_rule: include_whole_boundary_tie_block_and_report_achieved_coverage
+  failure_detection_positive: incorrect_source_threshold_prediction
+  coverage_at_error_limits: [0.05, 0.10, 0.20]
+
+threshold_metrics:
+  metrics:
+    - sensitivity
+    - specificity
+    - balanced_accuracy
+    - matthews_correlation_coefficient
+    - f1
+    - positive_predictive_value
+    - negative_predictive_value
+    - net_benefit_at_source_fixed_threshold
+  zero_denominator_rule: report_nan_with_reason
+
+decision_curve:
+  start: 0.05
+  stop: 0.50
+  step: 0.01
+  endpoints_inclusive: true
+  threshold_count: 46
+  net_benefit_formula: "TP/n - FP/n * pt/(1-pt)"
+  comparators: [treat_all, treat_none]
+  interpretation: within_cohort_utility_sensitivity_not_population_net_benefit
+
+inference:
+  bootstrap:
+    replicates: 2000
+    unit: case
+    paired: true
+    base_seed: 271828
+    seed_material: "{base_seed}|{estimand_id}|bootstrap"
+    seed_algorithm: first_8_hex_sha256_as_unsigned_uint32
+    confirmatory_strata: joint_pathology_device
+    device_held_out_strata: pathology_within_held_out_device
+    resample_rule: sample_with_replacement_within_stratum_preserving_stratum_size
+    repeated_outer_rule: recompute_each_repeat_estimate_then_arithmetic_mean
+    folds_are_independent_replicates: false
+    confidence_interval: percentile
+    confidence_level: 0.95
+    finite_sample_p_value: "(1 + count(bootstrap_effect <= null_boundary)) / (B + 1)"
+    two_sided_intervals_for_directional_tests: true
+  confirmatory_family:
+    hypotheses: [H1, H2, H3]
+    method: holm
+    alpha: 0.05
+    p_values: one_sided_paired_case_bootstrap
+    success_requires:
+      - observed_effect_beyond_null_boundary
+      - holm_adjusted_p_less_than_0.05
+    supporting_outcomes_cannot_change_success: true
+  exploratory_families:
+    representation_pooling: benjamini_hochberg
+    perturbation_severity: benjamini_hochberg
+    radiomics_preprocessing: benjamini_hochberg
+    classifier_sensitivity: benjamini_hochberg
+    subgroup: benjamini_hochberg
+  missing_interval_rule: no_interval_or_p_value_when_resampling_requirements_fail
+
+device_analysis:
+  malignancy_predictor_device_input: prohibited
+  device_decodability_probe:
+    implementation: multinomial_l2_logistic
+    metric: balanced_accuracy
+    grouped_inner_selection: true
+  held_out_devices:
+    - device: GE Logiq 5
+      role: primary_supporting
+    - device: GE Logiq 7
+      role: primary_supporting
+    - device: Toshiba Aplio 300
+      role: secondary_low_power
+    - device: U-Systems
+      role: descriptive_only
+  calibration_and_threshold_fit: training_devices_only
+  target_aware_harmonization: prohibited
+  h4_primary_supporting_summary:
+    source_drift: mean_training_only_h1_h2_probability_drift_by_representation
+    transport_failure: mean_excess_brier_over_ge_logiq5_and_ge_logiq7
+    association: spearman_across_prespecified_representations
+    inference: descriptive_effect_and_representation_bootstrap_interval_no_confirmatory_p
+  h5_reporting_vector:
+    metrics:
+      - held_out_minus_internal_brier
+      - absolute_calibration_slope_deviation_change
+      - held_out_minus_internal_aug_rc
+      - internal_minus_held_out_roc_auc
+    inference: descriptive_paired_intervals_no_binary_success_declaration
+
+subgroups:
+  minimum_total_cases_for_inferential_metric: 40
+  minimum_cases_per_pathology_class: 10
+  below_minimum: counts_and_descriptive_point_estimate_only
+  multiplicity_family: subgroup
+  definitions:
+    device: exact_phase1_device_family
+    birads: source_values_with_mixed_for_case_disagreement
+    lesion_area_quartile:
+      case_summary: median_view_lesion_area_fraction
+      source: frozen_phase1_manifest
+      quantile_method: pandas_linear
+      frozen_cutpoints:
+        - 0.033317319317556854
+        - 0.06415521060378328
+        - 0.12114968026205764
+    view_count:
+      levels: [one_image, two_images]
+    image_dimension_quartile:
+      case_summary: maximum_decoded_image_width_across_views
+      source: frozen_phase1_manifest
+      quantile_method: pandas_linear
+      frozen_cutpoints: [277.0, 320.0, 325.0]
+    border_touching: any_view_border_touching
+    histology: exact_source_category_if_minimums_met
+
+failure_handling:
+  extraction_record_required:
+    - case_id
+    - image_id
+    - representation_id
+    - condition_id
+    - status
+    - reason
+    - input_sha256
+    - recipe_sha256
+  no_silent_retry_with_changed_parameters: true
+  isolated_image_failure:
+    multi_view_case: aggregate_remaining_valid_view_and_flag
+    single_view_or_all_views_failed: case_invalid_for_representation_condition
+  confirmatory_coverage_gate:
+    minimum_overall_valid_case_fraction: 0.95
+    minimum_valid_case_fraction_per_outer_test_partition: 0.90
+    minimum_valid_fraction_per_pathology_class: 0.90
+    failure_action: stop_confirmatory_analysis_for_affected_estimand_and_require_blinded_amendment
+  supporting_coverage_gate:
+    minimum_overall_valid_case_fraction: 0.90
+    failure_action: omit_affected_supporting_result_with_counts_and_reason
+  no_threshold_relaxation_after_results: true
+  no_case_removal_after_error_review: true
+  efficientnet_and_xgboost_omission:
+    allowed_only_on_pre_result_environment_or_determinism_gate_failure: true
+    must_be_global_not_result_specific: true
+  phase3_go_requires:
+    - phase2_artifact_index_sidecar_matches
+    - all_phase2_tests_pass
+    - phase1_v2_binding_passes
+    - no_diagnostic_result_artifacts
+    - external_dataset_guard_passes
+
+estimands:
+  - estimand_id: H1_contour_probability_drift
+    hypothesis_id: H1
+    status: confirmatory
+    analysis_population: valid_outer_test_cases_all_three_repeats
+    condition_id: signed_distance_boundary_jitter_0.10_req
+    left_representation: radiomics_original_intratumoral_bin8
+    right_representation: dinov2_small_block12_lesion_patch_mean_full_frame
+    outcome: mean_absolute_case_probability_drift
+    effect_definition: mean_case(d_left_minus_d_right)
+    null_boundary: "0"
+    alternative: greater_than
+    unit: case
+    stochastic_reduction: mean_three_replicates_within_image
+    view_reduction: mean_image_logit_then_case_calibration
+    repeat_reduction: arithmetic_mean_of_three_repeat_estimates
+    interval: paired_case_bootstrap_percentile_95
+    p_value: one_sided_paired_case_bootstrap_add_one
+    multiplicity_family: confirmatory_h1_h3_holm
+    success_rule: effect_gt_0_and_holm_p_lt_0.05
+    supporting_outcomes: feature_stability|brier_change|flip_rate|calibration
+  - estimand_id: H2_context_probability_drift
+    hypothesis_id: H2
+    status: confirmatory
+    analysis_population: valid_outer_test_cases_all_three_repeats
+    condition_id: zero_outside_lesion_plus_0.25_req_ring
+    left_representation: dinov2_small_block12_global_patch_mean_full_frame
+    right_representation: dinov2_small_block12_lesion_patch_mean_full_frame
+    outcome: mean_absolute_case_probability_drift
+    effect_definition: mean_case(d_left_minus_d_right)
+    null_boundary: "0"
+    alternative: greater_than
+    unit: case
+    stochastic_reduction: not_applicable
+    view_reduction: mean_image_logit_then_case_calibration
+    repeat_reduction: arithmetic_mean_of_three_repeat_estimates
+    interval: paired_case_bootstrap_percentile_95
+    p_value: one_sided_paired_case_bootstrap_add_one
+    multiplicity_family: confirmatory_h1_h3_holm
+    success_rule: effect_gt_0_and_holm_p_lt_0.05
+    supporting_outcomes: brier_change|flip_rate|calibration|corner_control
+  - estimand_id: H3_clean_auc_retention
+    hypothesis_id: H3
+    status: confirmatory
+    analysis_population: clean_outer_test_cases_all_three_repeats
+    condition_id: clean_outer_test
+    left_representation: dinov2_small_block12_lesion_patch_mean_full_frame
+    right_representation: dinov2_small_block12_global_patch_mean_full_frame
+    outcome: roc_auc
+    effect_definition: auc_left_minus_auc_right
+    null_boundary: "-0.02"
+    alternative: greater_than_margin
+    unit: case
+    stochastic_reduction: not_applicable
+    view_reduction: mean_image_logit_then_case_calibration
+    repeat_reduction: arithmetic_mean_of_three_repeat_estimates
+    interval: paired_case_bootstrap_percentile_95
+    p_value: one_sided_paired_case_bootstrap_add_one
+    multiplicity_family: confirmatory_h1_h3_holm
+    success_rule: effect_gt_minus_0.02_and_holm_p_lt_0.05
+    supporting_outcomes: pr_auc|brier|calibration|selective_risk
+  - estimand_id: H4_source_drift_device_transport
+    hypothesis_id: H4
+    status: supporting_mechanistic
+    analysis_population: prespecified_representations_with_ge5_and_ge7_results
+    condition_id: training_only_h1_h2_summary_vs_device_holdout
+    left_representation: source_training_perturbation_drift
+    right_representation: held_out_device_excess_brier
+    outcome: spearman_association
+    effect_definition: spearman_across_representations
+    null_boundary: not_confirmatory
+    alternative: positive_expected
+    unit: representation
+    stochastic_reduction: fixed_condition_average
+    view_reduction: case_level
+    repeat_reduction: mean_ge5_ge7_transport_failure
+    interval: representation_bootstrap_percentile_95_if_estimable
+    p_value: none
+    multiplicity_family: none
+    success_rule: no_binary_success_declaration
+    supporting_outcomes: calibration_slope_degradation|aug_rc_degradation
+  - estimand_id: H5_reliability_before_ranking
+    hypothesis_id: H5
+    status: supporting_mechanistic
+    analysis_population: prespecified_representations_and_held_out_devices
+    condition_id: held_out_device_vs_grouped_internal
+    left_representation: calibration_and_selective_degradation_vector
+    right_representation: roc_auc_degradation
+    outcome: predeclared_degradation_vector
+    effect_definition: report_brier_calibration_aug_rc_and_auc_changes_side_by_side
+    null_boundary: not_confirmatory
+    alternative: reliability_degradation_expected_larger_and_clearer
+    unit: representation_device_pair
+    stochastic_reduction: not_applicable
+    view_reduction: case_level
+    repeat_reduction: grouped_internal_repeat_mean
+    interval: paired_case_bootstrap_percentile_95_where_estimable
+    p_value: none
+    multiplicity_family: none
+    success_rule: no_binary_success_declaration
+    supporting_outcomes: brier|calibration_slope|aug_rc|roc_auc
+
+result_schema_ids:
+  - case_predictions
+  - perturbation_manifest
+  - prediction_metrics
+  - feature_stability
+  - selective_metrics
+  - confirmatory_inference
+  - bootstrap_estimates
+  - device_transport
+  - subgroup_metrics
