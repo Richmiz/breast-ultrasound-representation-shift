@@ -1,0 +1,25 @@
+alignment_review:
+  review_version: v1
+  reviewed_at_utc: "2026-07-18T12:35:00+00:00"
+  reviewer_role: codex_label_blind_visual_audit
+  reviewed_without_pathology_labels: true
+  reviewed_without_diagnostic_model_outputs: true
+  artifacts:
+    - artifacts/pilot/phase4/alignment/synthetic_token_alignment_v1.png
+    - artifacts/pilot/phase4/alignment/real_token_alignment_contact_sheet_v1.png
+  checks:
+    synthetic_fractional_overlap_matches_mask_geometry: pass
+    synthetic_active_tokens_cover_all_mask_pixels: pass
+    real_mask_and_token_geometry_are_not_displaced: pass
+    real_active_tokens_cover_all_displayed_masks: pass
+    padding_and_border_cases_are_handled_correctly: pass
+  quantitative_context:
+    evaluated_real_images: 200
+    minimum_mask_recall_from_active_tokens: 1.0
+    maximum_normalized_centroid_error: 0.0021527721155389463
+  overall_decision: pass
+  rationale: >-
+    Fractional token weights follow the displayed lesion geometry in all
+    synthetic cases, including sub-patch and border-touching masks. In all four
+    label-blind real examples, active-token coverage encloses the displayed
+    contour without a visible translation, scale error, or padding mismatch.

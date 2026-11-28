@@ -1,0 +1,108 @@
+protocol:
+  phase: 5
+  scope: full_immutable_feature_extraction
+  diagnostic_labels_available_to_extractors: false
+  diagnostic_model_training_allowed: false
+  diagnostic_performance_analysis_allowed: false
+  external_datasets_allowed: false
+  source_manifest: data/manifests/busbra_manifest_v1.parquet
+  source_images: 1875
+  source_cases: 1064
+  perturbation_registry: artifacts/perturbations/perturbation_recipe_registry_v1.csv
+  split_registry: splits/paper1_outer_inner_v2.parquet
+
+bindings:
+  phase4_artifact_index_sha256: 0b04e1086f554e6bb12e462263c0ffcaf047e17ef2ca8035cd68c0fc0d597e03
+  phase3_artifact_index_sha256: a605932f95106d3d7c4a1404d1120dfd77fc0b26cc9c5dbfdc0f314db28c21b9
+  phase2_artifact_index_sha256: ee72f54809abb7fa8683606f67115183f5cc4f1ecfd2f074e07d9b2efc1e148c
+  phase1_v2_split_sha256: 1097f9ec41ee676bb5d563d5c0ebc3205539f1740d24a8c6378f47820b44cd82
+
+runtime:
+  deterministic_seed: 1729
+  artifact_version: v1
+  artifact_chunk_images: 25
+  load_one_encoder_at_a_time: true
+  max_data_workers: 0
+  vram_ceiling_bytes: 6442450944
+  embedding_storage_dtype: float16
+  statistics_cast_dtype: float32
+  parquet_compression: zstd
+  resume_policy: verify_complete_chunk_sidecar_and_semantic_keys
+  no_silent_retry_with_changed_parameters: true
+
+conditions:
+  clean_reference: true
+  all_33_renderable_registry_rows: true
+  same_recipe_across_representations_when_applicable: true
+  radiomics_only_registry_rows:
+    - radiomics_bin_width_4
+    - radiomics_bin_width_8
+    - radiomics_bin_width_16
+    - radiomics_normalization_fixed_documented_normalization
+  stochastic_replicate_key: condition_instance_id
+  stochastic_replicate_id_format: "{condition_id}__replicate_{replicate}"
+
+radiomics:
+  environment_python: .venv-radiomics/Scripts/python.exe
+  primary_config: configs/radiomics.yaml
+  normalization_sensitivity_config: configs/radiomics_normalization_sensitivity.yaml
+  shape_sensitivity_config: configs/radiomics_shape_sensitivity.yaml
+  primary_representation_id: radiomics_original_intratumoral_bin8
+  shape_representation_id: radiomics_shape2d_pixel_sensitivity
+  expected_primary_feature_count: 95
+  expected_shape_sensitivity_feature_count: 7
+  primary_conditions_per_image: 38
+  shape_conditions_per_image: 34
+
+dinov2:
+  model_id: facebook/dinov2-small
+  revision: ed25f3a31f01632728cabb09d1542f84ab7b0056
+  local_snapshot: .cache/models/dinov2-small/ed25f3a31f01632728cabb09d1542f84ab7b0056
+  input_size: 224
+  patch_size: 14
+  batch_size: 8
+  blocks: [6, 9, 12]
+  summaries:
+    - cls
+    - global_patch_mean
+    - lesion_patch_mean
+    - lesion_plus_relative_ring_mean
+  relative_ring_equivalent_radius_fraction: 0.25
+
+biomedclip:
+  model_id: microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224
+  revision: 9f341de24bfb00180f1b847274256e9b65a3a32e
+  local_snapshot: .cache/models/biomedclip/9f341de24bfb00180f1b847274256e9b65a3a32e
+  batch_size: 4
+  representation_id: biomedclip_projected_global_embedding
+  local_tokens: excluded_by_phase4_gate
+
+efficientnet_b0:
+  weights: IMAGENET1K_V1
+  checkpoint: .cache/models/efficientnet_b0/IMAGENET1K_V1/efficientnet_b0_rwightman-7f5810bc.pth
+  checkpoint_sha256: 7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934
+  batch_size: 16
+  representation_id: efficientnet_b0_global_average_pool
+
+coverage_gates:
+  confirmatory_representation_ids:
+    - radiomics_original_intratumoral_bin8
+    - dinov2_small_block12_lesion_patch_mean_full_frame
+    - dinov2_small_block12_global_patch_mean_full_frame
+  confirmatory_condition_ids:
+    - clean_reference
+    - signed_distance_boundary_jitter_0.10_req
+    - zero_outside_lesion_plus_0.25_req_ring
+  minimum_overall_valid_case_fraction: 0.95
+  minimum_valid_case_fraction_per_outer_test_partition: 0.90
+  minimum_valid_fraction_per_pathology_class: 0.90
+  supporting_minimum_overall_valid_case_fraction: 0.90
+
+expected_artifacts:
+  dinov2_rows_if_no_failures: 765000
+  biomedclip_rows_if_no_failures: 63750
+  efficientnet_rows_if_no_failures: 63750
+  radiomics_primary_rows_if_no_failures: 71250
+  radiomics_shape_rows_if_no_failures: 63750
+  paired_status_rows: 1027500
+

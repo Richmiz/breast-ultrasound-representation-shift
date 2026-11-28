@@ -1,0 +1,177 @@
+schema_version: 1
+analysis_version: phase7_fixed_pipeline_reliability_v1
+created_utc: "2026-07-20T00:00:00Z"
+
+bindings:
+  phase6_artifact_index_sha256: 36e45ae8d925a64d2895a0144c2449c59c1013efb4c1a95bc59c66707e8d8165
+  phase5_artifact_index_sha256: e53ee7617c2295b8b017bcd8e0e353b1da6f2a570151465efd7c0dc8c4a17006
+  split_sha256: 1097f9ec41ee676bb5d563d5c0ebc3205539f1740d24a8c6378f47820b44cd82
+  estimand_registry_sha256: 1d8c268ae05d68ac743093adbd2a34c1ea1c9d367d20636b6e627fef06a01a67
+  perturbation_config_sha256: ee7a2ae4eee0ffeecef0e0e5469a3a0941c633851ae3010bcfb629ea6d1899b2
+  feature_store_sha256:
+    radiomics_primary: db39a4e8dbcc84c50d63750102581fbbad0cc4fc0c496f9d97246351374c4bbc
+    dinov2: 3bb31a800ac08111011d82caec9c6e2bb3712937b4afd8d77f1f1ca139f8ed7c
+    biomedclip: d3e24999fe5bd9ae3fad4759e2ed5764efed3e6b3837473a5d0768de49fb4687
+    efficientnet_b0: 914e54f840fde24cb8ec4b9c9b02f559f986d402b96213a03e5c4f753b129578
+
+scope:
+  dataset: BUS-BRA
+  external_datasets_allowed: false
+  encoder_training_allowed: false
+  perturbation_design: one_factor_at_a_time
+  fixed_clean_model_components:
+    - preprocessing
+    - estimator
+    - calibrator
+    - source_threshold
+  outcome_driven_condition_selection_allowed: false
+  outcome_driven_layer_selection_allowed: false
+
+representations:
+  confirmatory:
+    radiomics: radiomics_original_intratumoral_bin8
+    local_dinov2: dinov2_small_block12_lesion_patch_mean_full_frame
+    global_dinov2: dinov2_small_block12_global_patch_mean_full_frame
+  fixed_pipeline_atlas:
+    - radiomics_original_intratumoral_bin8
+    - dinov2_small_block6_cls_full_frame
+    - dinov2_small_block6_global_patch_mean_full_frame
+    - dinov2_small_block6_lesion_patch_mean_full_frame
+    - dinov2_small_block6_lesion_plus_relative_ring_mean_full_frame
+    - dinov2_small_block9_cls_full_frame
+    - dinov2_small_block9_global_patch_mean_full_frame
+    - dinov2_small_block9_lesion_patch_mean_full_frame
+    - dinov2_small_block9_lesion_plus_relative_ring_mean_full_frame
+    - dinov2_small_block12_cls_full_frame
+    - dinov2_small_block12_global_patch_mean_full_frame
+    - dinov2_small_block12_lesion_patch_mean_full_frame
+    - dinov2_small_block12_lesion_plus_relative_ring_mean_full_frame
+    - biomedclip_projected_global_embedding
+    - efficientnet_b0_global_average_pool
+  probe_id: l2_logistic
+  feature_stability_atlas:
+    - radiomics_original_intratumoral_bin8
+    - dinov2_small_block12_lesion_patch_mean_full_frame
+    - dinov2_small_block12_global_patch_mean_full_frame
+
+conditions:
+  discover_from_frozen_feature_stores: true
+  clean_condition_id: clean_reference
+  primary_h1: signed_distance_boundary_jitter_0.10_req
+  primary_h2: zero_outside_lesion_plus_0.25_req_ring
+  stochastic_replicates:
+    signed_distance_boundary_jitter_0.05_req: [1, 2, 3]
+    signed_distance_boundary_jitter_0.10_req: [1, 2, 3]
+    multiplicative_speckle_sigma_0.03: [1, 2, 3]
+    multiplicative_speckle_sigma_0.07: [1, 2, 3]
+  stochastic_primary_reduction:
+    stage: image_logit_before_view_aggregation
+    operation: arithmetic_mean
+    output_replicate: 0
+  deterministic_output_replicate: 1
+  negative_controls:
+    - synthetic_corner_overlay_16px_control
+    - translated_mask_0.50_req_control
+  radiomics_preprocessing_sensitivities:
+    - radiomics_bin_width_8
+  condition_families:
+    contour:
+      - relative_erosion
+      - relative_dilation
+      - signed_distance_boundary_jitter
+    appearance:
+      - gamma
+      - contrast_about_median
+      - multiplicative_speckle
+      - gaussian_blur
+      - jpeg_quality
+    preprocessing:
+      - resize_interpolation
+      - lesion_centered_crop
+      - zero_outside_lesion
+      - radiomics_bin_width
+    negative_control:
+      - synthetic_corner_overlay
+      - translated_mask
+
+feature_stability:
+  population: outer_training_cases_only
+  feature_values: case_mean_after_stochastic_feature_mean_within_image
+  metrics:
+    - lin_ccc
+    - spearman
+    - icc_a1
+    - standardized_absolute_drift_median
+    - standardized_absolute_drift_worst_decile
+  embedding_geometry:
+    - per_case_cosine_distance_mean
+    - per_case_normalized_l2_distance_mean
+    - centered_linear_cka_biased
+    - cosine_knn_overlap_k10
+  stable_feature_thresholds: [0.75, 0.90]
+  feature_level_intervals: omitted_descriptive_point_estimates
+  representation_summary_icc_interval:
+    method: case_bootstrap_percentile
+    replicates: 2000
+
+stability_filtered_radiomics:
+  status: supporting_baseline
+  training_only: true
+  filter_conditions:
+    - signed_distance_boundary_jitter_0.10_req
+    - zero_outside_lesion_plus_0.25_req_ring
+  require_minimum_pairwise_ccc: 0.75
+  require_icc_a1_across_clean_and_two_conditions: 0.75
+  minimum_retained_features: 5
+  if_fewer: mark_not_estimable_do_not_relax
+  primary_C_source: frozen_phase6_outer_partition_selection
+  calibration: inner_oof_platt_with_filter_refit_inside_each_inner_training_fold
+  threshold: inner_oof_target_sensitivity_0.95
+
+confirmatory_inference:
+  estimands:
+    - H1_contour_probability_drift
+    - H2_context_probability_drift
+    - H3_clean_auc_retention
+  bootstrap_replicates: 2000
+  bootstrap_base_seed: 271828
+  strata: joint_pathology_device
+  resampling: paired_with_replacement_preserve_stratum_size
+  repeated_outer_reduction: recompute_each_repeat_then_arithmetic_mean
+  confidence_interval: two_sided_percentile_95
+  p_value: one_sided_add_one
+  multiplicity: holm
+  alpha: 0.05
+  null_boundaries:
+    H1_contour_probability_drift: 0.0
+    H2_context_probability_drift: 0.0
+    H3_clean_auc_retention: -0.02
+
+coverage_gates:
+  confirmatory_overall_valid_fraction: 0.95
+  confirmatory_partition_valid_fraction: 0.90
+  confirmatory_pathology_valid_fraction: 0.90
+  supporting_overall_valid_fraction: 0.90
+
+subgroups:
+  variables:
+    - relative_lesion_area_quartile
+    - border_touching
+    - view_count_band
+  minimum_total_cases: 40
+  minimum_cases_per_class: 10
+  contrasts:
+    - signed_distance_boundary_jitter_0.10_req
+    - zero_outside_lesion_plus_0.25_req_ring
+
+runtime:
+  resume: true
+  prediction_tolerance: 0.0000000001
+  bootstrap_chunk_size: 100
+  log_progress_every_jobs: 10
+
+outputs:
+  root: artifacts/results/phase7
+  chunk_root: artifacts/results/phase7/chunks
+  artifact_index: artifacts/provenance/phase7_artifact_hashes_v1.csv
+  artifact_index_sidecar: artifacts/provenance/phase7_artifact_hashes_v1.sha256

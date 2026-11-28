@@ -1,0 +1,35 @@
+visual_review:
+  review_version: v1
+  reviewed_at_utc: "2026-07-18T11:35:00Z"
+  reviewed_without_pathology_labels: true
+  reviewed_without_model_outputs: true
+  overall_decision: pass
+  contact_sheets:
+    mask_severity_v1:
+      path: artifacts/qa/phase3/contact_sheets/mask_severity_v1.png
+      decision: pass
+      note: >-
+        Erosion and dilation follow the intended contour direction, jitter
+        replicates remain plausible and distinct, and the translation control
+        shifts the mask without corrupting its binary outline.
+    appearance_context_v1:
+      path: artifacts/qa/phase3/contact_sheets/appearance_context_v1.png
+      decision: pass
+      note: >-
+        Gamma, speckle, blur, JPEG, and H2 background masking behave as
+        specified; the checkerboard control is visible and remains outside the
+        lesion plus relative ring.
+    crop_alignment_v1:
+      path: artifacts/qa/phase3/contact_sheets/crop_alignment_v1.png
+      decision: pass
+      note: >-
+        Bilinear letterboxing preserves image-mask registration, and the
+        0.5, 1.0, and 2.0 equivalent-radius crops show the intended increasing
+        context while retaining aligned binary masks.
+  amendment_required: false
+  retained_conditions: all_frozen_renderable_conditions
+  prohibited_information_confirmed_absent:
+    - pathology
+    - histology
+    - birads
+    - diagnostic_model_outputs

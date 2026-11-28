@@ -1,0 +1,191 @@
+schema_version: 1
+analysis_version: phase6_clean_nested_v1
+created_utc: "2026-07-20T00:00:00Z"
+
+bindings:
+  phase5_artifact_index_sha256: e53ee7617c2295b8b017bcd8e0e353b1da6f2a570151465efd7c0dc8c4a17006
+  phase1_v2_split_sha256: 1097f9ec41ee676bb5d563d5c0ebc3205539f1740d24a8c6378f47820b44cd82
+  statistical_analysis_plan: protocol/statistical_analysis_plan_v1.yaml
+  split_registry: splits/paper1_outer_inner_v2.parquet
+
+scope:
+  dataset: BUS-BRA
+  outcome: pathology
+  positive_label: malignant
+  condition_id: clean_reference
+  condition_instance_id: clean_reference
+  replicate: 1
+  external_datasets_allowed: false
+  perturbed_feature_rows_allowed: false
+  encoder_training_allowed: false
+  outer_test_selection_allowed: false
+
+representations:
+  primary_confirmatory:
+    - radiomics_original_intratumoral_bin8
+    - dinov2_small_block12_lesion_patch_mean_full_frame
+    - dinov2_small_block12_global_patch_mean_full_frame
+  individual_primary_probe:
+    - radiomics_original_intratumoral_bin8
+    - dinov2_small_block6_cls_full_frame
+    - dinov2_small_block6_global_patch_mean_full_frame
+    - dinov2_small_block6_lesion_patch_mean_full_frame
+    - dinov2_small_block6_lesion_plus_relative_ring_mean_full_frame
+    - dinov2_small_block9_cls_full_frame
+    - dinov2_small_block9_global_patch_mean_full_frame
+    - dinov2_small_block9_lesion_patch_mean_full_frame
+    - dinov2_small_block9_lesion_plus_relative_ring_mean_full_frame
+    - dinov2_small_block12_cls_full_frame
+    - dinov2_small_block12_global_patch_mean_full_frame
+    - dinov2_small_block12_lesion_patch_mean_full_frame
+    - dinov2_small_block12_lesion_plus_relative_ring_mean_full_frame
+    - biomedclip_projected_global_embedding
+    - efficientnet_b0_global_average_pool
+  pca_sensitivity:
+    - dinov2_small_block12_lesion_patch_mean_full_frame
+    - dinov2_small_block12_global_patch_mean_full_frame
+  simple_hybrids:
+    concatenation:
+      representation_id: radiomics_plus_dinov2_local_concatenation
+      components:
+        - radiomics_original_intratumoral_bin8
+        - dinov2_small_block12_lesion_patch_mean_full_frame
+    probability_average:
+      representation_id: radiomics_plus_dinov2_local_probability_average
+      components:
+        - radiomics_original_intratumoral_bin8
+        - dinov2_small_block12_lesion_patch_mean_full_frame
+
+execution_matrix:
+  primary_l2_logistic:
+    representations: individual_primary_probe
+    include_concatenation: true
+    include_probability_average: true
+    repeats: [r1_official, r2_seed1703, r3_seed1702]
+  pca_l2_logistic_sensitivity:
+    representations: pca_sensitivity
+    repeats: [r1_official, r2_seed1703, r3_seed1702]
+  secondary_classifier_sensitivity:
+    representations: primary_confirmatory
+    probes: [linear_svm, rbf_svm, random_forest, xgboost]
+    repeats: [r1_official, r2_seed1703, r3_seed1702]
+  isotonic_calibration_sensitivity:
+    representations: primary_confirmatory
+    base_probe: l2_logistic
+    repeats: [r1_official, r2_seed1703, r3_seed1702]
+
+feature_processing:
+  fit_unit: case_mean_with_training_cases_only
+  model_fit_unit: image
+  image_weight: inverse_case_view_count
+  radiomics:
+    maximum_missing_fraction: 0.20
+    imputation: training_case_feature_median
+    minimum_unique_finite_values: 2
+    near_zero_variance_most_frequent_fraction: 0.99
+    spearman_absolute_prune_threshold: 0.90
+    scaler: robust
+    quantile_range: [25.0, 75.0]
+  embeddings:
+    imputation: training_case_feature_median_if_needed
+    scaler: standard
+  pca:
+    variance_fraction: 0.95
+    fit_after_scaling: true
+
+probes:
+  l2_logistic:
+    implementation: sklearn.linear_model.LogisticRegression
+    C: [0.01, 0.1, 1.0, 10.0, 100.0]
+    penalty: l2
+    solver: liblinear
+    max_iter: 5000
+    tol: 0.000001
+    random_state: 1729
+  linear_svm:
+    implementation: sklearn.svm.LinearSVC
+    C: [0.01, 0.1, 1.0, 10.0]
+    max_iter: 10000
+    random_state: 1729
+  rbf_svm:
+    implementation: sklearn.svm.SVC
+    C: [0.1, 1.0, 10.0]
+    gamma: [scale, 0.01]
+    probability: false
+    random_state: 1729
+  random_forest:
+    implementation: sklearn.ensemble.RandomForestClassifier
+    n_estimators: 500
+    max_depth: [null, 10]
+    min_samples_leaf: [1, 5]
+    max_features: sqrt
+    n_jobs: 2
+    random_state: 1729
+  xgboost:
+    implementation: xgboost.XGBClassifier
+    n_estimators: 200
+    max_depth: [2, 4]
+    learning_rate: 0.05
+    subsample: 1.0
+    colsample_bytree: 1.0
+    min_child_weight: 1
+    reg_lambda: 1.0
+    n_jobs: 2
+    random_state: 1729
+    tree_method: hist
+    eval_metric: logloss
+  selection_metric: mean_case_brier
+  secondary_selection_calibration: pooled_inner_oof_platt
+  exact_tie_break: lexicographic_parameter_json
+
+calibration:
+  primary: platt
+  platt_penalty: null
+  platt_solver: lbfgs
+  max_iter: 5000
+  tol: 0.00000001
+  isotonic_minimum_outer_training_cases: 500
+  isotonic_minimum_cases_per_class: 50
+  target_sensitivity: 0.95
+  threshold_rule: largest_unique_probability_with_sensitivity_at_least_target
+
+selective_prediction:
+  ordering: predictive_entropy_ascending
+  tie_handling: include_equal_uncertainty_as_one_block
+  integration: trapezoidal
+  retained_coverage_targets: [0.80, 0.90, 0.95]
+  coverage_at_error_limits: [0.05, 0.10, 0.20]
+
+subgroups:
+  minimum_total_cases: 40
+  minimum_cases_per_class: 10
+  variables:
+    - device
+    - birads
+    - relative_lesion_area_quartile
+    - view_count_band
+    - image_dimension_band
+    - border_touching
+    - histology
+  image_dimension_long_edge_bands:
+    - [0, 512]
+    - [513, 1024]
+    - [1025, null]
+
+runtime:
+  resume: true
+  persist_phase7_model_bundles_for:
+    - l2_logistic
+    - l2_logistic_pca95
+    - l2_logistic_concatenation
+    - l2_logistic_probability_average
+  prediction_tolerance: 0.0000000001
+  model_n_jobs: 2
+  log_progress_every_jobs: 1
+
+outputs:
+  root: artifacts/results/phase6
+  model_root: artifacts/models/phase6
+  chunk_root: artifacts/results/phase6/chunks
+  artifact_index: artifacts/provenance/phase6_artifact_hashes_v1.csv
+  artifact_index_sidecar: artifacts/provenance/phase6_artifact_hashes_v1.sha256

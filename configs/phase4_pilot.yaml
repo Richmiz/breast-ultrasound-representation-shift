@@ -1,0 +1,91 @@
+protocol:
+  phase: 4
+  scope: representation_and_compute_pilot
+  diagnostic_labels_allowed: false
+  diagnostic_model_training_allowed: false
+  external_datasets_allowed: false
+  full_feature_extraction_allowed: false
+  phase3_artifact_index_sha256: a605932f95106d3d7c4a1404d1120dfd77fc0b26cc9c5dbfdc0f314db28c21b9
+  sample_manifest: artifacts/qa/phase3/qc_sample_v1.csv
+  expected_sample_images: 200
+
+runtime:
+  deterministic_seed: 1704
+  precision: fp16
+  inference_mode: true
+  load_one_encoder_at_a_time: true
+  max_data_workers: 2
+  artifact_chunk_images: 25
+  repeated_inference_atol: 0.00001
+  repeated_inference_rtol: 0.00001
+  vram_ceiling_bytes: 6442450944
+  projected_gpu_hours_ceiling: 24
+  projected_cpu_hours_ceiling: 24
+  projected_storage_bytes_ceiling: 53687091200
+
+radiomics:
+  environment_python: .venv-radiomics/Scripts/python.exe
+  extractor_config: configs/radiomics.yaml
+  expected_feature_count: 95
+  repeat_check_images: 8
+  repeat_tolerance: 0.0000000001
+  spatial_semantics: unit_pixel_coordinates_not_millimetres
+
+dinov2:
+  model_id: facebook/dinov2-small
+  revision: ed25f3a31f01632728cabb09d1542f84ab7b0056
+  local_snapshot: .cache/models/dinov2-small/ed25f3a31f01632728cabb09d1542f84ab7b0056
+  batch_size: 8
+  input_size: 224
+  patch_size: 14
+  token_grid: [16, 16]
+  blocks: [6, 9, 12]
+  summaries:
+    - cls
+    - global_patch_mean
+    - lesion_patch_mean
+    - lesion_plus_relative_ring_mean
+  lesion_pooling: fractional_patch_mask_overlap_weighted
+  relative_ring_equivalent_radius_fraction: 0.25
+  primary_geometry: full_frame_bicubic_letterbox
+  sensitivity_geometries:
+    - official_shortest_edge_256_center_crop_224
+    - lesion_centered_crop_margin_1.0_req
+
+biomedclip:
+  model_id: microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224
+  revision: 9f341de24bfb00180f1b847274256e9b65a3a32e
+  local_snapshot: .cache/models/biomedclip/9f341de24bfb00180f1b847274256e9b65a3a32e
+  batch_size: 4
+  summary: projected_global_embedding
+  local_tokens: excluded_without_stable_public_api
+
+efficientnet_b0:
+  source: torchvision
+  weights: IMAGENET1K_V1
+  checkpoint_filename: efficientnet_b0_rwightman-7f5810bc.pth
+  project_cache: .cache/models/efficientnet_b0/IMAGENET1K_V1
+  batch_size: 16
+  summary: global_average_pool
+
+alignment:
+  synthetic_phantoms: 4
+  real_contact_sheet_images: 4
+  minimum_mask_recall_from_active_tokens: 1.0
+  maximum_normalized_centroid_error: 0.05
+  require_fractional_weight_bounds: true
+
+full_run_estimation:
+  source_image_count: 1875
+  renderable_condition_count: 33
+  clean_reference_count: 1
+  primary_condition_image_units: 63750
+  dino_primary_geometry_forwards: 63750
+  dino_clean_sensitivity_geometry_forwards: 3750
+  biomedclip_forwards: 63750
+  efficientnet_forwards: 63750
+  radiomics_extractions: 63750
+  note: >-
+    This is an operational upper-bound estimate. Scientific applicability of
+    individual perturbations remains governed by the Phase 2 protocol; Phase 4
+    may revise batch sizes but not representations or scientific settings.

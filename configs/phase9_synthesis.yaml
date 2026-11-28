@@ -1,0 +1,40 @@
+schema_version: 1
+analysis_version: phase9_statistical_synthesis_v1
+bindings:
+  phase8_artifact_index_sha256: 754bdf264b50e6c0bcfbeeca7569001fde0e34f41b3821a5032b8a13781ba200
+  phase7_artifact_index_sha256: 1a4bed89f552781d966db7282f3d58cae37453345dcaf4821e9a8355da7aac54
+scope:
+  external_datasets_allowed: false
+  model_refitting_allowed: false
+  post_hoc_confirmatory_hypotheses_allowed: false
+  physical_unit_claims_allowed: false
+  causal_device_claims_allowed: false
+  deployment_claims_allowed: false
+primary_representations:
+  radiomics: radiomics_original_intratumoral_bin8
+  dino_local: dinov2_small_block12_lesion_patch_mean_full_frame
+  dino_global: dinov2_small_block12_global_patch_mean_full_frame
+primary_metrics:
+  clean: [roc_auc, pr_auc, brier_score, calibration_slope, aug_rc]
+  transport: [brier_score, calibration_slope, aug_rc, roc_auc]
+reporting:
+  confirmatory_family: [H1, H2, H3]
+  supporting_hypotheses: [H4, H5]
+  claim_2024_items: 44
+  tripod_ai_main_items: 27
+  terminology:
+    internal: internal_testing
+    device: device_held_out_internal_testing
+    external: external_testing
+reproduction:
+  deterministic_outputs:
+    - tables/table1_cohort_device_composition_v1.csv
+    - tables/table2_clean_primary_performance_v1.csv
+    - tables/table3_hypothesis_summary_v1.csv
+    - tables/table4_primary_device_transport_v1.csv
+    - tables/table5_sensitivity_summary_v1.csv
+    - claim_to_evidence_v1.csv
+    - reviewer_claim_audit_v1.csv
+  isolated_process_required: true
+  fresh_machine_required_for_final_release: true
+

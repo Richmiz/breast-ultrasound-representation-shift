@@ -1,0 +1,173 @@
+schema_version: 1
+analysis_version: phase8_device_transport_v1
+created_utc: "2026-07-20T00:00:00Z"
+
+bindings:
+  phase7_artifact_index_sha256: 1a4bed89f552781d966db7282f3d58cae37453345dcaf4821e9a8355da7aac54
+  phase6_artifact_index_sha256: 36e45ae8d925a64d2895a0144c2449c59c1013efb4c1a95bc59c66707e8d8165
+  case_manifest_sha256: 3ff9e7ddbf198f2f9ce7bb8768fc7443c774f33842187c40c767a9173b4fb3b8
+  split_sha256: 1097f9ec41ee676bb5d563d5c0ebc3205539f1740d24a8c6378f47820b44cd82
+  statistical_analysis_plan_sha256: bd06b8e96a4cc9af456812bd68a6ec26d4a7316fb6fc4078306b42988b6b6973
+  estimand_registry_sha256: 1d8c268ae05d68ac743093adbd2a34c1ea1c9d367d20636b6e627fef06a01a67
+  phase6_repeat_summary_sha256: 22cc6bc3872dd4ed59137b23d4a4f378ce82f41c18e2ffaf8b0273c336f1a5c4
+  phase6_clean_predictions_sha256: b290181c483674ff2d499053d9c4645fbc168ec02764a97ef4c72cbd6bfdf273
+  feature_store_sha256:
+    radiomics_primary: db39a4e8dbcc84c50d63750102581fbbad0cc4fc0c496f9d97246351374c4bbc
+    dinov2: 3bb31a800ac08111011d82caec9c6e2bb3712937b4afd8d77f1f1ca139f8ed7c
+    biomedclip: d3e24999fe5bd9ae3fad4759e2ed5764efed3e6b3837473a5d0768de49fb4687
+    efficientnet_b0: 914e54f840fde24cb8ec4b9c9b02f559f986d402b96213a03e5c4f753b129578
+
+scope:
+  dataset: BUS-BRA
+  outcome: pathology
+  positive_label: malignant
+  external_datasets_allowed: false
+  device_as_malignancy_predictor_allowed: false
+  target_device_features_for_training_allowed: false
+  target_aware_harmonization_allowed: false
+  encoder_training_allowed: false
+  causal_device_claims_allowed: false
+
+representations:
+  probe_id: l2_logistic
+  atlas:
+    - radiomics_original_intratumoral_bin8
+    - dinov2_small_block6_cls_full_frame
+    - dinov2_small_block6_global_patch_mean_full_frame
+    - dinov2_small_block6_lesion_patch_mean_full_frame
+    - dinov2_small_block6_lesion_plus_relative_ring_mean_full_frame
+    - dinov2_small_block9_cls_full_frame
+    - dinov2_small_block9_global_patch_mean_full_frame
+    - dinov2_small_block9_lesion_patch_mean_full_frame
+    - dinov2_small_block9_lesion_plus_relative_ring_mean_full_frame
+    - dinov2_small_block12_cls_full_frame
+    - dinov2_small_block12_global_patch_mean_full_frame
+    - dinov2_small_block12_lesion_patch_mean_full_frame
+    - dinov2_small_block12_lesion_plus_relative_ring_mean_full_frame
+    - biomedclip_projected_global_embedding
+    - efficientnet_b0_global_average_pool
+
+devices:
+  - device: GE Logiq 5 @10-12MHz
+    device_label: GE Logiq 5
+    role: primary_supporting
+    expected_cases: 490
+    expected_benign: 350
+    expected_malignant: 140
+    inner_seed: 8101
+  - device: GE Logiq 7 @10-14MHz
+    device_label: GE Logiq 7
+    role: primary_supporting
+    expected_cases: 488
+    expected_benign: 327
+    expected_malignant: 161
+    inner_seed: 8102
+  - device: Toshiba Aplio 300 @12-14 MHz
+    device_label: Toshiba Aplio 300
+    role: secondary_low_power
+    expected_cases: 72
+    expected_benign: 37
+    expected_malignant: 35
+    inner_seed: 8103
+  - device: U-Systems @10-14MHz
+    device_label: U-Systems
+    role: descriptive_only
+    expected_cases: 14
+    expected_benign: 8
+    expected_malignant: 6
+    inner_seed: 8104
+
+holdout_model:
+  outer_split: leave_one_device_out
+  inner_folds: 3
+  inner_stratification: joint_pathology_device
+  grouping: split_group_id
+  parameter_grid:
+    C: [0.01, 0.1, 1.0, 10.0, 100.0]
+  selection_metric: inner_oof_case_brier_unscaled
+  tie_break: lower_candidate_index
+  preprocessing: frozen_phase6_fold_contained_policy
+  fit_unit: image
+  image_weight: inverse_case_view_count
+  case_reduction: mean_image_logit
+  calibration: platt_on_selected_inner_oof_clean_case_logits
+  source_threshold:
+    target_sensitivity: 0.95
+    rule: largest_unique_probability_with_sensitivity_at_least_target
+  held_out_device_used_for_tuning: false
+
+training_source_drift:
+  population: device_holdout_training_cases_inner_oof_only
+  conditions:
+    - signed_distance_boundary_jitter_0.10_req
+    - zero_outside_lesion_plus_0.25_req_ring
+  stochastic_replicates:
+    signed_distance_boundary_jitter_0.10_req: [1, 2, 3]
+  stochastic_reduction: mean_image_logit_before_view_aggregation
+  condition_reduction: arithmetic_mean_of_h1_and_h2_probability_drift
+
+device_decoding:
+  split_registry: splits/paper1_outer_inner_v2.parquet
+  repeats: [r1_official, r2_seed1703, r3_seed1702]
+  implementation: multinomial_l2_logistic
+  class_weight: balanced
+  parameter_grid:
+    C: [0.01, 0.1, 1.0, 10.0, 100.0]
+  grouped_inner_selection: true
+  selection_metric: balanced_accuracy
+  tie_break: lower_candidate_index
+  case_reduction: mean_image_class_logit
+  repeated_reduction: arithmetic_mean_of_three_repeat_estimates
+
+internal_reference:
+  source: phase6_grouped_internal_repeat_mean
+  probe_id: l2_logistic
+  repeats: [r1_official, r2_seed1703, r3_seed1702]
+
+inference:
+  bootstrap_replicates: 2000
+  bootstrap_base_seed: 314159
+  heldout_case_strata: pathology
+  confidence_interval: two_sided_percentile_95
+  major_device_metrics:
+    - roc_auc
+    - pr_auc
+    - brier_score
+    - calibration_slope
+    - sensitivity
+    - balanced_accuracy
+    - aug_rc
+  h4:
+    source_drift: mean_training_only_h1_h2_probability_drift_by_representation
+    transport_failure: mean_excess_brier_over_ge_logiq5_and_ge_logiq7
+    association: spearman_across_representations
+    interval: representation_bootstrap_percentile_95
+    p_value: none
+    binary_success_declaration: false
+  h5_degradation_signs:
+    brier_score: held_out_minus_internal
+    calibration_slope: absolute_deviation_from_one_held_out_minus_internal
+    aug_rc: held_out_minus_internal
+    roc_auc: internal_minus_held_out
+    binary_success_declaration: false
+  u_systems_intervals: omitted_descriptive_only
+
+coverage_gates:
+  expected_representations: 15
+  expected_devices: 4
+  expected_holdout_jobs: 60
+  complete_case_prediction_fraction: 1.0
+  ge_logiq_case_interval_required: true
+  minimum_inferential_total_cases: 40
+  minimum_inferential_cases_per_class: 10
+
+runtime:
+  resume: true
+  log_progress_every_representations: 1
+
+outputs:
+  root: artifacts/results/phase8
+  model_root: artifacts/models/phase8
+  chunk_root: artifacts/results/phase8/chunks
+  artifact_index: artifacts/provenance/phase8_artifact_hashes_v1.csv
+  artifact_index_sidecar: artifacts/provenance/phase8_artifact_hashes_v1.sha256
