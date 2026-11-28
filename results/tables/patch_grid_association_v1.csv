@@ -1,0 +1,2 @@
+association,spearman_rho,p_value_descriptive,n_cases,inference_role
+normalized token-weight change vs local DINOv2 probability drift,0.2706900909342772,2.5273704424143294e-19,1064,post_review_descriptive

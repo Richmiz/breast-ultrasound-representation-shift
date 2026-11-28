@@ -1,0 +1,5 @@
+severity_value,representation_id,mean_absolute_probability_drift,n_cases
+0.05,dinov2_small_block12_lesion_patch_mean_full_frame,0.0032546824540053334,1064
+0.05,radiomics_original_intratumoral_bin8,0.0465014369923241,1064
+0.1,dinov2_small_block12_lesion_patch_mean_full_frame,0.008335239060593967,1064
+0.1,radiomics_original_intratumoral_bin8,0.11928001719227972,1064

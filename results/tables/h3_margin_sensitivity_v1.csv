@@ -1,0 +1,4 @@
+margin,effect_estimate,ci_low,ci_high,lower_ci_above_margin,conclusion
+-0.01,0.09122780018683196,0.0699389623257899,0.11237438780083485,True,supported_by_interval_inversion
+-0.02,0.09122780018683196,0.0699389623257899,0.11237438780083485,True,supported_by_interval_inversion
+-0.03,0.09122780018683196,0.0699389623257899,0.11237438780083485,True,supported_by_interval_inversion

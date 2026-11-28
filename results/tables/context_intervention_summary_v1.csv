@@ -1,0 +1,5 @@
+condition_id,intervention_label,global_mean_absolute_probability_drift,local_mean_absolute_probability_drift,global_minus_local,ci_low,ci_high,n_cases,analysis_role
+lesion_centered_crop_margin_0.5_req,lesion-centred crop re-encoded as complete input,0.26151538067943836,0.18080276975573847,0.08071261092369984,0.06949478297779531,0.09180249195198957,1064,supporting
+lesion_centered_crop_margin_1.0_req,lesion-centred crop re-encoded as complete input,0.1879466596202899,0.13220266277147782,0.05574399684881204,0.04623916420810382,0.0646515312808116,1064,supporting
+lesion_centered_crop_margin_2.0_req,lesion-centred crop re-encoded as complete input,0.1415491882201799,0.10465122453074004,0.036897963689439844,0.02922089425220053,0.044974910695622296,1064,supporting
+zero_outside_lesion_plus_0.25_req_ring,registered outside-ring zeroing,0.2524122154736017,0.2318568205274207,0.020555394946181034,0.00789269197781998,0.033182178640661496,1064,registered_primary

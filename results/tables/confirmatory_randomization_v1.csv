@@ -1,0 +1,4 @@
+hypothesis_id,effect_estimate,ci_low,ci_high,registered_boundary,randomization_test,randomization_replicates,raw_p_value,holm_adjusted_p_value,reporting_precision,analysis_role
+H1,0.11094477813168574,0.1051511072784124,0.11688835643485823,0.0,paired case sign-flip randomization,10000,9.999000099990002e-05,0.00029997000299970003,p <= 0.000300 at Monte Carlo resolution,post_review_inference_sensitivity
+H2,0.020555394946181027,0.008516683503196653,0.03171995644973384,0.0,paired case sign-flip randomization,10000,0.0010998900109989002,0.0010998900109989002,p = 0.001100,post_review_inference_sensitivity
+H3,0.09122780018683196,0.0699389623257899,0.11237438780083485,-0.02,paired case model-label swap test against equal AUROC,10000,9.999000099990002e-05,0.00029997000299970003,p <= 0.000300 at Monte Carlo resolution,post_review_inference_sensitivity
