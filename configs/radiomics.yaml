@@ -1,0 +1,25 @@
+setting:
+  binWidth: 8
+  normalize: false
+  force2D: true
+  force2Ddimension: 0
+  minimumROIDimensions: 2
+  minimumROISize: 16
+  correctMask: false
+  label: 1
+
+imageType:
+  Original: {}
+
+featureClass:
+  firstorder: []
+  glcm: []
+  glrlm: []
+  glszm: []
+  gldm: []
+  ngtdm: []
+  shape2D:
+    - Elongation
+    - Sphericity
+
+

@@ -1,0 +1,8 @@
+spatial_unit: pixel
+physical_spacing_available: false
+primary_region: intratumoral
+secondary_relative_ring_equivalent_radius_fraction: 0.25
+absolute_size_shape_features_primary: false
+extractor_config: configs/radiomics.yaml
+secondary_shape_sensitivity_extractor_config: configs/radiomics_shape_sensitivity.yaml
+

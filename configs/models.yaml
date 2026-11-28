@@ -1,0 +1,62 @@
+runtime:
+  input_size: 224
+  precision: fp16
+  inference_mode: true
+  max_data_workers: 2
+  load_one_encoder_at_a_time: true
+  target_peak_vram_gib: 6
+  grayscale_to_rgb: replicate_single_channel_three_times
+
+models:
+  dinov2_small:
+    source: huggingface
+    model_id: facebook/dinov2-small
+    role: primary_frozen_transformer
+    trainable: false
+    batch_size: 8
+    layers: [6, 9, 12]
+    primary_layer: 12
+    preprocessing:
+      primary: project_full_frame_bicubic_letterbox_224
+      registered_normalization: huggingface_processor_mean_std_only
+      sensitivity: official_shortest_edge_256_center_crop_224
+    input_branches:
+      - full_frame_letterbox
+      - official_resize_center_crop_sensitivity
+      - lesion_centered_relative_context_sensitivity
+    summaries:
+      - cls
+      - global_patch_mean
+      - lesion_patch_mean
+      - lesion_plus_relative_ring_mean
+  biomedclip:
+    source: huggingface_open_clip
+    model_id: microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224
+    role: biomedical_global_embedding_comparator
+    trainable: false
+    batch_size: 4
+    preprocessing: model_card_openclip_registered_transform
+    summaries:
+      - projected_global_embedding
+    local_token_extraction: excluded_unless_phase4_public_api_gate_passes
+  efficientnet_b0:
+    source: torchvision
+    weights: IMAGENET1K_V1
+    role: conventional_frozen_transfer_baseline
+    trainable: false
+    batch_size: 16
+    phase0_smoke_required: false
+    validation_phase: 4
+    preprocessing: torchvision_weights_registered_transform
+    summaries:
+      - global_average_pool
+
+model_provenance:
+  require_hub_commit_sha: true
+  require_weight_sha256: true
+  require_preprocessing_fingerprint: true
+  allow_unpinned_main_revision_after_smoke: false
+
+
+
+

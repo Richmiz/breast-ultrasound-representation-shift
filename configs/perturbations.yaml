@@ -1,0 +1,82 @@
+protocol:
+  design: one_factor_at_a_time
+  cache_images: false
+  deterministic_seed: 1729
+  seed_derivation: sha256_uint32
+  seed_material: "{base_seed}|{image_id}|{operation}|{level}|{replicate}"
+  apply_identical_recipe_to_all_representations_when_applicable: true
+  select_severity_using_test_performance: false
+
+mask:
+  relative_erosion:
+    equivalent_radius_fraction: [0.05, 0.10, 0.20]
+    if_empty: mark_invalid_do_not_adapt
+  relative_dilation:
+    equivalent_radius_fraction: [0.05, 0.10, 0.20]
+  signed_distance_boundary_jitter:
+    amplitude_fraction: [0.05, 0.10]
+    replicates_per_level: 3
+    random_field_distribution: standard_normal
+    gaussian_smoothing_sigma_equivalent_radius_fraction: 0.25
+    random_field_scaling: zero_mean_unit_standard_deviation
+    decision_rule: "perturbed_signed_distance >= 0"
+  translated_mask_negative_control:
+    equivalent_radius_fraction: [0.50]
+    direction: positive_x
+    interpolation: nearest
+    clip_to_image: true
+
+appearance:
+  gamma:
+    values: [0.80, 1.20]
+  contrast_about_median:
+    values: [0.85, 1.15]
+  multiplicative_speckle:
+    sigma: [0.03, 0.07]
+    replicates_per_level: 3
+    distribution: "epsilon ~ Normal(0, sigma^2)"
+    operation: "clip(image * (1 + epsilon), 0, 255)"
+  gaussian_blur:
+    sigma_pixels: [0.5, 1.0]
+  jpeg:
+    quality: [90, 70]
+
+preprocessing:
+  resize_interpolation:
+    reference: bicubic
+    alternatives: [bilinear]
+  background:
+    relative_ring_equivalent_radius_fraction: 0.25
+    alternatives:
+      - zero_outside_relative_ring
+  lesion_centered_crop:
+    primary_margin_equivalent_radius_per_side: 1.0
+    sensitivity_margin_equivalent_radius_per_side: [0.5, 2.0]
+    side_length_rule: "max(bbox_width, bbox_height) + 2 * margin * equivalent_radius"
+    boundary_rule: pad_then_letterbox
+  synthetic_corner_overlay_negative_control:
+    enabled: true
+    must_not_intersect_roi: true
+    corner_order: [top_left, top_right, bottom_right, bottom_left]
+    size_pixels: 16
+    pattern: checkerboard
+    checker_cell_pixels: 4
+    intensity_values: [0, 255]
+    invalid_if_all_corners_intersect_roi: true
+
+radiomics_only:
+  discretization_bin_width:
+    values: [4, 8, 16]
+    reference: 8
+  intensity_normalization:
+    reference: "off"
+    alternatives:
+      - fixed_documented_normalization
+
+reporting:
+  preserve_clean_reference: true
+  report_per_perturbation_family: true
+  report_severity_response: true
+  do_not_pool_negative_controls_with_plausible_perturbations: true
+
+
