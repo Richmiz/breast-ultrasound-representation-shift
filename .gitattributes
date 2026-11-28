@@ -1,0 +1,2 @@
+# Preserve release bytes when an archive is checked out.
+* -text

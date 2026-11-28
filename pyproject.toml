@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bus-feature-reliability"
+version = "0.1.0"
+description = "Fold-safe reliability audit of radiomics and frozen transformer representations in BUS-BRA."
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+authors = [{ name = "Research project contributor" }]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+
+
